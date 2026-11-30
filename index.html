@@ -349,6 +349,36 @@
   .verdict-body { font-size: 0.875rem; color: #8A8580; line-height: 1.6; }
   .verdict-body strong { color: #C8C4BC; }
 
+  /* ── Fun Facts ── */
+  .facts { margin-top: 1.75rem; }
+  .facts-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: #8A8580;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.25rem;
+  }
+  .facts-sub {
+    font-size: 0.8rem;
+    color: #5A5750;
+    margin-bottom: 1rem;
+  }
+  .fact {
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+    background: rgba(240,237,230,0.03);
+    border: 1px solid rgba(240,237,230,0.07);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.65rem;
+    animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  .fact-emoji { font-size: 1.6rem; line-height: 1; flex-shrink: 0; }
+  .fact-text { font-size: 0.9rem; color: #A8A39B; line-height: 1.6; }
+  .fact-text strong { color: #F0EDE6; }
+  .fact-note { display: block; font-size: 0.72rem; color: #5A5750; margin-top: 0.35rem; font-family: 'DM Mono', monospace; }
+
   .reset-hint {
     text-align: center;
     font-size: 0.75rem;
@@ -601,6 +631,117 @@ function buildCircles(guessTotal, debt) {
   return svg + `<div class="circle-caption">${caption}</div>`;
 }
 
+// ─────────────────────────────────────────────
+//  FUN FACTS — all worked out from the live debt figure
+// ─────────────────────────────────────────────
+// Fixed measurements used below (sources in brackets):
+const SEC_PER_YEAR   = 365.25 * 86400;
+const STEP_M         = 0.5;            // one walking step, in metres
+const AU_KM          = 149_597_871;    // Earth–Sun distance [IAU]
+const PLUTO_AU       = 39.5;           // Pluto's average distance from the Sun [NASA]
+const HELIOPAUSE_AU  = 122;            // where Voyager 1 entered interstellar space, Aug 2012 [NASA]
+const MOON_KM        = 384_400;        // average Earth–Moon distance [NASA]
+const GEO_KM         = 35_786;         // geostationary satellite height [NASA]
+const BILL_THICK_IN  = 0.0043;         // US bill: 0.0043 in thick, 2.61 x 6.14 in, about 1 gram [BEP]
+const BILL_AREA_SQIN = 2.61 * 6.14;
+const CALIFORNIA_SQMI= 163_695;        // total area of California [Census]
+const PYRAMID_TONS   = 6_000_000;      // Great Pyramid of Giza, about 6 million metric tons
+const CARRIER_TONS   = 100_000;        // a Nimitz-class aircraft carrier, about 100,000 tons
+const US_POP         = 342_000_000;    // US population, about 342 million [Census, 2025 estimate]
+const MEDIAN_HH_INC  = 83_730;         // median household income, 2024 [Census, Sept 2025]
+const POWERBALL_MAX  = 2_040_000_000;  // largest Powerball jackpot ever, Nov 2022
+const PYRAMID_YEAR   = -2560;          // Great Pyramid finished about 2560 BC
+
+// Round to 3 significant figures and use words for big numbers: "1.29 million"
+function fmtWords(n) {
+  const r3 = x => Number(x.toPrecision(3)).toLocaleString('en-US');
+  if (n >= 1e12) return r3(n / 1e12) + " trillion";
+  if (n >= 1e9)  return r3(n / 1e9)  + " billion";
+  if (n >= 1e6)  return r3(n / 1e6)  + " million";
+  return Math.round(Number(n.toPrecision(3))).toLocaleString('en-US');
+}
+const fmtX = n => Number(n.toPrecision(n < 10 ? 2 : 3)).toLocaleString('en-US');
+
+function buildFacts(debt, row) {
+  const nowYear = new Date().getFullYear();
+  const facts = [];
+
+  // 1. One dollar per second
+  const yrs = debt / SEC_PER_YEAR;
+  const startYear = nowYear - yrs;
+  facts.push(["⏱️",
+    `Count <strong>one dollar every second</strong>, day and night, and you'd need <strong>${fmtWords(yrs)} years</strong>.
+     To finish today, you'd have started around <strong>${fmtWords(1 - startYear)} BC</strong>, long before any written history.`]);
+
+  // 2. One step per dollar
+  const stepKm = debt * STEP_M / 1000, stepAU = stepKm / AU_KM;
+  let where = `${fmtX(stepAU / PLUTO_AU)} times farther out than Pluto`;
+  if (stepAU > HELIOPAUSE_AU) where += `, and right out of the Sun's "bubble" into interstellar space (Voyager 1 crossed that line at about ${HELIOPAUSE_AU} times the Earth–Sun distance, 35 years after launch)`;
+  facts.push(["👣",
+    `Take <strong>one step for every dollar</strong> (half a meter each) and you'd walk <strong>${fmtWords(stepKm * 0.621371)} miles</strong>.
+     That's <strong>${fmtX(stepAU)} times the distance from Earth to the Sun</strong>: ${where}.`]);
+
+  // 3. Stack of bills
+  const stackKm = debt * BILL_THICK_IN * 0.0254 / 1000;
+  const stack100Km = stackKm / 100;
+  facts.push(["📏",
+    `Stack it in <strong>$1 bills</strong> and the pile would reach <strong>${fmtWords(stackKm * 0.621371)} miles</strong> high: to the Moon and back <strong>${fmtX(stackKm / MOON_KM / 2)} times</strong>.
+     Even in <strong>$100 bills</strong> the stack would tower ${fmtWords(stack100Km * 0.621371)} miles${stack100Km > GEO_KM ? ", higher than the weather and TV satellites in geostationary orbit" : ""}.`]);
+
+  // 4. Carpet of bills
+  const sqmi = debt * BILL_AREA_SQIN / (63_360 ** 2);
+  const caPct = sqmi / CALIFORNIA_SQMI * 100;
+  facts.push(["🗺️",
+    `Lay the debt out in <strong>$1 bills</strong> side by side and they would carpet <strong>${fmtWords(sqmi)} square miles</strong>. That's
+     ${caPct < 100 ? `<strong>${Math.round(caPct)}%</strong> of the entire state of California` : `<strong>all of California</strong>, with ${fmtWords(sqmi - CALIFORNIA_SQMI)} square miles to spare`}.`]);
+
+  // 5. Weight
+  const tonsOnes = debt / 1e6;          // 1 gram per bill
+  const tons100  = tonsOnes / 100;
+  facts.push(["🏋️",
+    `Each bill weighs about a gram. In <strong>$1 bills</strong> the debt weighs <strong>${fmtWords(tonsOnes)} tons</strong>, about <strong>${fmtX(tonsOnes / PYRAMID_TONS)} Great Pyramids</strong> of Giza.
+     Even in <strong>$100 bills</strong> it would weigh as much as <strong>${fmtX(tons100 / CARRIER_TONS)} aircraft carriers</strong>.`]);
+
+  // 6. Per person
+  const perPerson = debt / US_POP;
+  facts.push(["👨‍👩‍👧‍👦",
+    `Split evenly, every American (man, woman, and newborn baby) owes <strong>$${fmtWords(perPerson)}</strong>.
+     For a family of four, that's <strong>$${fmtWords(perPerson * 4)}</strong>.`]);
+
+  // 7. Household paychecks
+  const hhYears = debt / MEDIAN_HH_INC;
+  facts.push(["💼",
+    `A typical American household (median income $${MEDIAN_HH_INC.toLocaleString('en-US')} a year) would have to hand over every paycheck for
+     <strong>${fmtWords(hhYears)} years</strong> to pay it off.`]);
+
+  // 8. Lottery
+  const jackpots = debt / POWERBALL_MAX;
+  facts.push(["🎰",
+    `It would take <strong>${fmtWords(jackpots)}</strong> of the biggest Powerball jackpot ever ($2.04 billion).
+     Win it <strong>every single week</strong> and you'd need <strong>${fmtWords(jackpots / 52)} years</strong>.`]);
+
+  // 9. A million a day since the pyramids
+  const pyrSpent = (nowYear - PYRAMID_YEAR) * 365.25 * 1e6;
+  facts.push(["🏛️",
+    `Spend <strong>$1 million every day</strong> since the Great Pyramid was finished (about 2560 BC) and you'd have spent only
+     <strong>$${fmtWords(pyrSpent)}</strong>, just <strong>${fmtX(pyrSpent / debt * 100)}%</strong> of the debt.`]);
+
+  // 10. Tied to the chosen event
+  const sinceEvent = row.yearsPast * SEC_PER_YEAR;
+  facts.push(["📅",
+    `If someone had dropped <strong>$1 into a jar every second</strong> since the ${row.event} (${row.yearsPast.toLocaleString()} years ago),
+     the jar would hold <strong>$${fmtWords(sinceEvent)}</strong>, only <strong>${fmtX(sinceEvent / debt * 100)}%</strong> of the debt.`]);
+
+  return `
+    <div class="facts">
+      <div class="facts-title">Put Another Way…</div>
+      <div class="facts-sub">Just how big is ${fmtFull(debt)}?</div>
+      ${facts.map(([emoji, text], i) =>
+        `<div class="fact" style="animation-delay:${0.15 + i * 0.08}s"><div class="fact-emoji">${emoji}</div><div class="fact-text">${text}</div></div>`
+      ).join("")}
+    </div>`;
+}
+
 function showResult(guess, row) {
   const guessTotal = guess * row.yearsPast * 365;
   const actual   = row.dailyCost;
@@ -673,6 +814,8 @@ function showResult(guess, row) {
         <div class="verdict-headline">${verdictHeadline}</div>
         <div class="verdict-body">${verdictBody}</div>
       </div>
+
+      ${buildFacts(US_DEBT, row)}
     </div>
   `;
 
