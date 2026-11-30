@@ -662,6 +662,7 @@ function fmtWords(n) {
 }
 const fmtX = n => Number(n.toPrecision(n < 10 ? 2 : 3)).toLocaleString('en-US');
 
+let factCounter = null;
 function buildFacts(debt, row) {
   const nowYear = new Date().getFullYear();
   const facts = [];
@@ -670,7 +671,7 @@ function buildFacts(debt, row) {
   const yrs = debt / SEC_PER_YEAR;
   const startYear = nowYear - yrs;
   facts.push(["⏱️",
-    `Count <strong>one dollar every second</strong>, day and night, and you'd need <strong>${fmtWords(yrs)} years</strong>.
+    `Count <strong>one dollar every second</strong>, day and night, and you'd need <strong>${fmtWords(yrs)} years</strong> to equal the US federal debt.
      To finish today, you'd have started around <strong>${fmtWords(1 - startYear)} BC</strong>, long before any written history.`]);
 
   // 2. One step per dollar
@@ -678,67 +679,81 @@ function buildFacts(debt, row) {
   let where = `${fmtX(stepAU / PLUTO_AU)} times farther out than Pluto`;
   if (stepAU > HELIOPAUSE_AU) where += `, and right out of the Sun's "bubble" into interstellar space (Voyager 1 crossed that line at about ${HELIOPAUSE_AU} times the Earth–Sun distance, 35 years after launch)`;
   facts.push(["👣",
-    `Take <strong>one step for every dollar</strong> (half a meter each) and you'd walk <strong>${fmtWords(stepKm * 0.621371)} miles</strong>.
+    `Take <strong>one step for every dollar</strong> of the US federal debt (half a meter each) and you'd walk <strong>${fmtWords(stepKm * 0.621371)} miles</strong>.
      That's <strong>${fmtX(stepAU)} times the distance from Earth to the Sun</strong>: ${where}.`]);
 
   // 3. Stack of bills
   const stackKm = debt * BILL_THICK_IN * 0.0254 / 1000;
   const stack100Km = stackKm / 100;
   facts.push(["📏",
-    `Stack it in <strong>$1 bills</strong> and the pile would reach <strong>${fmtWords(stackKm * 0.621371)} miles</strong> high: to the Moon and back <strong>${fmtX(stackKm / MOON_KM / 2)} times</strong>.
+    `Stack the US federal debt in <strong>$1 bills</strong> and the pile would reach <strong>${fmtWords(stackKm * 0.621371)} miles</strong> high: to the Moon and back <strong>${fmtX(stackKm / MOON_KM / 2)} times</strong>.
      Even in <strong>$100 bills</strong> the stack would tower ${fmtWords(stack100Km * 0.621371)} miles${stack100Km > GEO_KM ? ", higher than the weather and TV satellites in geostationary orbit" : ""}.`]);
 
   // 4. Carpet of bills
   const sqmi = debt * BILL_AREA_SQIN / (63_360 ** 2);
   const caPct = sqmi / CALIFORNIA_SQMI * 100;
   facts.push(["🗺️",
-    `Lay the debt out in <strong>$1 bills</strong> side by side and they would carpet <strong>${fmtWords(sqmi)} square miles</strong>. That's
+    `Lay the US federal debt out in <strong>$1 bills</strong> side by side and they would carpet <strong>${fmtWords(sqmi)} square miles</strong>. That's
      ${caPct < 100 ? `<strong>${Math.round(caPct)}%</strong> of the entire state of California` : `<strong>all of California</strong>, with ${fmtWords(sqmi - CALIFORNIA_SQMI)} square miles to spare`}.`]);
 
   // 5. Weight
   const tonsOnes = debt / 1e6;          // 1 gram per bill
   const tons100  = tonsOnes / 100;
   facts.push(["🏋️",
-    `Each bill weighs about a gram. In <strong>$1 bills</strong> the debt weighs <strong>${fmtWords(tonsOnes)} tons</strong>, about <strong>${fmtX(tonsOnes / PYRAMID_TONS)} Great Pyramids</strong> of Giza.
+    `A dollar bill weighs about a gram. Paid in <strong>$1 bills</strong>, the US federal debt would weigh <strong>${fmtWords(tonsOnes)} tons</strong>, about <strong>${fmtX(tonsOnes / PYRAMID_TONS)} Great Pyramids</strong> of Giza.
      Even in <strong>$100 bills</strong> it would weigh as much as <strong>${fmtX(tons100 / CARRIER_TONS)} aircraft carriers</strong>.`]);
 
   // 6. Per person
   const perPerson = debt / US_POP;
   facts.push(["👨‍👩‍👧‍👦",
-    `Split evenly, every American (man, woman, and newborn baby) owes <strong>$${fmtWords(perPerson)}</strong>.
+    `Split the US federal debt evenly, and every American (man, woman, and newborn baby) would owe <strong>$${fmtWords(perPerson)}</strong>.
      For a family of four, that's <strong>$${fmtWords(perPerson * 4)}</strong>.`]);
 
   // 7. Household paychecks
   const hhYears = debt / MEDIAN_HH_INC;
   facts.push(["💼",
-    `A typical American household (median income $${MEDIAN_HH_INC.toLocaleString('en-US')} a year) would have to hand over every paycheck for
-     <strong>${fmtWords(hhYears)} years</strong> to pay it off.`]);
+    `To pay off the US federal debt alone, a typical American household (median income $${MEDIAN_HH_INC.toLocaleString('en-US')} a year) would have to hand over every paycheck for
+     <strong>${fmtWords(hhYears)} years</strong>.`]);
 
   // 8. Lottery
   const jackpots = debt / POWERBALL_MAX;
   facts.push(["🎰",
-    `It would take <strong>${fmtWords(jackpots)}</strong> of the biggest Powerball jackpot ever ($2.04 billion).
+    `It would take <strong>${fmtWords(jackpots)}</strong> of the biggest Powerball jackpot ever ($2.04 billion) to equal the US federal debt.
      Win it <strong>every single week</strong> and you'd need <strong>${fmtWords(jackpots / 52)} years</strong>.`]);
 
   // 9. A million a day since the pyramids
   const pyrSpent = (nowYear - PYRAMID_YEAR) * 365.25 * 1e6;
   facts.push(["🏛️",
     `Spend <strong>$1 million every day</strong> since the Great Pyramid was finished (about 2560 BC) and you'd have spent only
-     <strong>$${fmtWords(pyrSpent)}</strong>, just <strong>${fmtX(pyrSpent / debt * 100)}%</strong> of the debt.`]);
+     <strong>$${fmtWords(pyrSpent)}</strong>, just <strong>${fmtX(pyrSpent / debt * 100)}%</strong> of the US federal debt.`]);
 
   // 10. Tied to the chosen event
   const sinceEvent = row.yearsPast * SEC_PER_YEAR;
   facts.push(["📅",
     `If someone had dropped <strong>$1 into a jar every second</strong> since the ${row.event} (${row.yearsPast.toLocaleString()} years ago),
-     the jar would hold <strong>$${fmtWords(sinceEvent)}</strong>, only <strong>${fmtX(sinceEvent / debt * 100)}%</strong> of the debt.`]);
+     the jar would hold <strong>$${fmtWords(sinceEvent)}</strong>, only <strong>${fmtX(sinceEvent / debt * 100)}%</strong> of the US federal debt.`]);
+
+  // Show one fact per guess, taking the next one in line each time.
+  // The place in line is remembered in this browser, so a returning visitor
+  // keeps getting new facts; a random start is used if that can't be saved.
+  let n = factCounter;
+  if (n === null) {
+    try {
+      const saved = parseInt(localStorage.getItem("debtFactIndex"), 10);
+      if (Number.isInteger(saved)) n = saved;
+    } catch (e) {}
+    if (n === null) n = Math.floor(Math.random() * facts.length);
+  }
+  n = ((n % facts.length) + facts.length) % facts.length;
+  factCounter = n + 1;
+  try { localStorage.setItem("debtFactIndex", String(factCounter)); } catch (e) {}
+  const [emoji, text] = facts[n];
 
   return `
     <div class="facts">
       <div class="facts-title">Put Another Way…</div>
-      <div class="facts-sub">Just how big is ${fmtFull(debt)}?</div>
-      ${facts.map(([emoji, text], i) =>
-        `<div class="fact" style="animation-delay:${0.15 + i * 0.08}s"><div class="fact-emoji">${emoji}</div><div class="fact-text">${text}</div></div>`
-      ).join("")}
+      <div class="facts-sub">Fun fact ${n + 1} of ${facts.length} · play again for another</div>
+      <div class="fact" style="animation-delay:0.15s"><div class="fact-emoji">${emoji}</div><div class="fact-text">${text}</div></div>
     </div>`;
 }
 
